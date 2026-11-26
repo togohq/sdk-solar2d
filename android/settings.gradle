@@ -1,0 +1,13 @@
+rootProject.name = "plugin.togohq"
+
+// bridge: the conversions to the Togo Android SDK, with no Corona type, so it
+// builds and tests without Solar2D. plugin: the Lua bridge (LuaLoader), which
+// needs Solar2D Native. app: the sample game, which needs Solar2D Native too.
+include("bridge")
+if (System.getenv("CORONA_NATIVE") != null || file("${System.getenv("HOME")}/Library/Application Support/Corona/Native").exists()) {
+	include("app", "plugin")
+}
+
+if (settings.hasProperty('coronaExpansionFileName')) {
+	include("preloadedAssets")
+}

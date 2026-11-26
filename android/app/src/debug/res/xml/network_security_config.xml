@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+The sample's debug build alone. Solar2D's own network_security_config (which
+its manifest names, and which outranks usesCleartextTraffic) allows no plain
+http; this debug copy replaces it to let the emulator reach the local stack on
+the host, 10.0.2.2. A game sending to in.togohq.ai needs none of it.
+-->
+<network-security-config>
+    <base-config>
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
+    <domain-config cleartextTrafficPermitted="true">
+        <domain includeSubdomains="false">10.0.2.2</domain>
+    </domain-config>
+</network-security-config>

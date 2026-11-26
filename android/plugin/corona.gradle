@@ -1,0 +1,11 @@
+// plugin.togohq's dependencies, applied to the game's build by Solar2D: the Togo
+// Android SDK, from Togo's Maven repository. scripts/build-android.sh fills in
+// the version, and the local repository when the SDKs are built together.
+repositories {
+    // @LOCAL_REPOSITORY@
+    maven { url "https://maven.togohq.ai" }
+}
+
+dependencies {
+    implementation "ai.togohq:sdk-android:@SDK_ANDROID_VERSION@"
+}

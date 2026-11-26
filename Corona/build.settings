@@ -1,0 +1,32 @@
+-- The sample game's build settings. plugin.togohq comes from wherever Solar2D
+-- finds it first: ~/Solar2DPlugins (scripts/install-local.sh puts it there),
+-- then the Free Plugins Directory.
+settings =
+{
+	plugins =
+	{
+		["plugin.togohq"] =
+		{
+			publisherId = "ai.togohq",
+			supportedPlatforms = { iphone = true, ["iphone-sim"] = true, android = true },
+		},
+	},
+	iphone =
+	{
+		xcassets = "Images.xcassets",
+		plist =
+		{
+			UILaunchStoryboardName = "LaunchScreen",
+			-- The Togo iOS SDK's minimum, and the Swift runtime it links lives in iOS from 15.
+			MinimumOSVersion = "15.0",
+			-- Only so the sample can send to the local stack over plain http.
+			NSAppTransportSecurity = { NSAllowsLocalNetworking = true },
+		},
+	},
+	android =
+	{
+		-- The Togo Android SDK's minimum (Android 5.0).
+		minSdkVersion = "21",
+		usesPermissions = { "android.permission.INTERNET" },
+	},
+}

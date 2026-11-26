@@ -1,0 +1,15 @@
+build/
+BuiltPlugin/
+Corona/togo_dev.lua
+*xcuser*
+.DS_Store
+.gradle/
+.idea/
+local.properties
+android/app/build/
+android/plugin/build/
+android/bridge/build/
+ios/build/
+android/build/
+.build/
+ios/TogoSolar2D/.swiftpm/
