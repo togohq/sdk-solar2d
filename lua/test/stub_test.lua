@@ -36,3 +36,22 @@ test("in the Simulator every call works, sends nothing, and says so once", funct
   eq(session, nil)
   eq(flushed, true, "a flush callback still runs")
 end)
+
+test("in the Simulator getExperiment answers unavailable after the call returns, and cachedExperiment nil", function()
+  local togo, _, restore = simulatorModule()
+  local frames = {}
+  local savedTimer = timer
+  timer = { performWithDelay = function(_, fn) frames[#frames + 1] = fn end }
+  togo.init{ writeKey = "togo_pkt_x" }
+  local got
+  togo.getExperiment("level_select", function(result) got = result end)
+  local inside = got
+  for _, fn in ipairs(frames) do fn() end
+  local cached = togo.cachedExperiment("level_select")
+  timer = savedTimer
+  restore()
+  eq(inside, nil, "never inside the call")
+  eq(got and got.status, "unavailable", "the default path")
+  eq(got and got.variant, nil)
+  eq(cached, nil)
+end)

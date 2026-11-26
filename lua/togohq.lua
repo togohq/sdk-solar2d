@@ -19,7 +19,7 @@ local native = ...
 -- sdk-solar2d as a wrapper SDK and takes its platform from the device.
 local SDK_NAME = "sdk-solar2d"
 -- The plugin's own semver, set by the release.
-local SDK_VERSION = "1.0.0"
+local SDK_VERSION = "1.1.0"
 
 local togo = { VERSION = SDK_VERSION }
 
@@ -45,13 +45,23 @@ local OPTION_TYPES = {
   appVersion = "string",
   appBuild = "string",
   onError = "function",
+  experiments = "table",
+  assignEndpoint = "string",
 }
+
+-- What getExperiment() answers when there is nothing to ask: before init(), or
+-- for a name that is not a string of text.
+local function unavailable(name)
+  return { experiment = name, status = "unavailable", participating = false }
+end
 
 local initialized = false
 local onError = nil
 local warnedNotInitialized = false
 local flushCallbacks = {}
 local nextFlushId = 0
+local experimentCallbacks = {}
+local nextExperimentId = 0
 
 local function log(message)
   print("[togo] " .. message)
@@ -177,6 +187,20 @@ local function dispatch(event)
       eventName = event.eventName,
       property = event.property,
     })
+  elseif event.kind == "experiment" then
+    local listener = experimentCallbacks[event.id]
+    experimentCallbacks[event.id] = nil
+    if listener then
+      -- A boolean crosses some bridges as a number: 1 is true.
+      local result = {
+        experiment = event.experiment,
+        status = event.status,
+        variant = event.variant,
+        participating = event.participating == true or event.participating == 1,
+      }
+      local ok, err = pcall(listener, result)
+      if not ok then log("the getExperiment listener raised an error and it was ignored: " .. tostring(err)) end
+    end
   elseif event.kind == "flush" then
     local callback = flushCallbacks[event.id]
     flushCallbacks[event.id] = nil
@@ -231,6 +255,17 @@ function togo.init(options)
     end
   end
   plain.defaultProperties = plainProperties(plain.defaultProperties, "defaultProperties")
+  if plain.experiments ~= nil then
+    local names = {}
+    for _, name in ipairs(plain.experiments) do
+      if type(name) == "string" and isUtf8(name) and name ~= "" then
+        names[#names + 1] = name
+      else
+        log("togo.init() option \"experiments\" is a list of experiment names; an entry that is not one was ignored.")
+      end
+    end
+    plain.experiments = names
+  end
   plain.writeKey = plain.writeKey or ""
   plain.sdkName = SDK_NAME
   plain.sdkVersion = SDK_VERSION
@@ -330,6 +365,57 @@ end
 function togo.getSessionId()
   if not initialized then return nil end
   return native.getSessionId()
+end
+
+--- Which variant of an experiment this device gets:
+--- togo.getExperiment("level_select", function(result) ... end). The listener
+--- gets { experiment =, status =, variant =, participating = }, on the Lua
+--- thread; a nil variant means run your default path. A stored answer comes
+--- back at once, offline included; with none, the network is asked for at most
+--- 800 ms. A participant's first answer records the exposure, once.
+function togo.getExperiment(name, listener)
+  if type(listener) ~= "function" then
+    log("togo.getExperiment() takes a function to call with the answer; nothing was asked.")
+    return
+  end
+  local function answerLater(result)
+    later(function()
+      local ok, err = pcall(listener, result)
+      if not ok then log("the getExperiment listener raised an error and it was ignored: " .. tostring(err)) end
+    end)
+  end
+  if type(name) ~= "string" or not isUtf8(name) then
+    log("togo.getExperiment() takes an experiment name that is a string of valid UTF-8 text; it was not.")
+    -- The native SDKs answer an empty name not_found, as they would here.
+    answerLater({ experiment = "", status = "not_found", participating = false })
+    return
+  end
+  if not requireInit("getExperiment") then
+    answerLater(unavailable(name))
+    return
+  end
+  nextExperimentId = nextExperimentId + 1
+  experimentCallbacks[nextExperimentId] = listener
+  native.getExperiment(name, nextExperimentId)
+end
+
+--- The answer this device has stored for an experiment, now, with no network:
+--- for choosing the first scene before anything could arrive. nil when there is
+--- none — run your default path. Records the exposure as getExperiment() does.
+function togo.cachedExperiment(name)
+  if not initialized then return nil end
+  if type(name) ~= "string" or not isUtf8(name) then
+    log("togo.cachedExperiment() takes an experiment name that is a string of valid UTF-8 text; it was not.")
+    return nil
+  end
+  local result = native.cachedExperiment(name)
+  if type(result) ~= "table" then return nil end
+  return {
+    experiment = result.experiment,
+    status = result.status,
+    variant = result.variant,
+    participating = result.participating == true or result.participating == 1,
+  }
 end
 
 --- Send what is queued now. The callback, if any, runs once it is done.

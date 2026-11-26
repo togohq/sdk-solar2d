@@ -32,6 +32,25 @@ local native = {
   getAnonymousId = function() return nil end,
   getDeviceId = function() return nil end,
   getSessionId = function() return nil end,
+  -- A game branching on an experiment takes its default path in the Simulator,
+  -- answered after the call returns, as on a device: at the next frame.
+  getExperiment = function(name, id)
+    simulator()
+    if not dispatcher then return end
+    local answer = function()
+      dispatcher({ kind = "experiment", id = id, experiment = name, status = "unavailable", participating = false })
+    end
+    local timer = rawget(_G, "timer")
+    if type(timer) == "table" and type(timer.performWithDelay) == "function" then
+      timer.performWithDelay(1, answer)
+    else
+      answer()
+    end
+  end,
+  cachedExperiment = function()
+    simulator()
+    return nil
+  end,
   -- A game may wait for its flush callback, so the Simulator still calls it.
   flush = function(id)
     simulator()

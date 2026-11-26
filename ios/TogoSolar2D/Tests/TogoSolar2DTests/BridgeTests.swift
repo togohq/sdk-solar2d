@@ -92,4 +92,32 @@ final class BridgeTests: XCTestCase {
     XCTAssertEqual(event["eventName"] as? String, "$x")
     XCTAssertEqual(event["property"] as? String, "p")
   }
+
+  func testTheExperimentsToPreloadAndTheAssignEndpointReachTheConfig() {
+    let config = TogoSolar2DBridge.config(
+      ["experiments": ["level_select", NSNumber(value: 3.0)], "assignEndpoint": "https://assign.example.test"],
+      onError: { _ in })
+    XCTAssertEqual(config.experiments, ["level_select"])
+    XCTAssertEqual(config.assignEndpoint.absoluteString, "https://assign.example.test")
+    let defaults = TogoSolar2DBridge.config([:], onError: { _ in })
+    XCTAssertEqual(defaults.experiments, [])
+    XCTAssertEqual(defaults.assignEndpoint, TogoConfig.defaultAssignEndpoint)
+  }
+
+  func testAnExperimentBecomesWhatTheListenerReads() {
+    let event = TogoSolar2DBridge.experimentEvent(
+      TogoExperiment(experiment: "level_select", status: .active, variant: "hard", participating: true), id: 4)
+    XCTAssertEqual(event["kind"] as? String, "experiment")
+    XCTAssertEqual(event["id"] as? Int, 4)
+    XCTAssertEqual(event["experiment"] as? String, "level_select")
+    XCTAssertEqual(event["status"] as? String, "active")
+    XCTAssertEqual(event["variant"] as? String, "hard")
+    let participating = event["participating"] as? NSNumber
+    XCTAssertEqual(participating.map { CFGetTypeID($0) == CFBooleanGetTypeID() }, true, "a boolean, not a number")
+    XCTAssertEqual(participating?.boolValue, true)
+
+    let none = TogoSolar2DBridge.experiment(.unavailable("level_select"))
+    XCTAssertNil(none["variant"], "no variant, no key: nil in Lua")
+    XCTAssertEqual(none["status"] as? String, "unavailable")
+  }
 }

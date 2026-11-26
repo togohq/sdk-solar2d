@@ -100,6 +100,20 @@ public class LuaLoader implements JavaFunction {
                 TogoBridge.flush((long) L.toNumber(1), LuaLoader::dispatch);
                 return 0;
             }},
+            new Fn("getExperiment") { int call(LuaState L) {
+                TogoBridge.getExperiment(string(L, 1), (long) L.toNumber(2), LuaLoader::dispatch);
+                return 0;
+            }},
+            new Fn("cachedExperiment") { int call(LuaState L) {
+                Map<String, Object> result = TogoBridge.cachedExperiment(string(L, 1));
+                if (result == null) {
+                    L.pushNil();
+                } else {
+                    L.newTable();
+                    setFields(L, result);
+                }
+                return 1;
+            }},
         };
         L.newTable();
         for (NamedJavaFunction function : functions) {
@@ -127,29 +141,36 @@ public class LuaLoader implements JavaFunction {
                 if (L == null || target != dispatcher || ref == NO_REF) return;
                 L.rawGet(LuaState.REGISTRYINDEX, ref);
                 L.newTable();
-                for (Map.Entry<String, Object> entry : event.entrySet()) {
-                    Object value = entry.getValue();
-                    if (value instanceof String) {
-                        L.pushString((String) value);
-                    } else if (value instanceof Number) {
-                        L.pushNumber(((Number) value).doubleValue());
-                    } else if (value instanceof List) {
-                        L.newTable();
-                        int i = 1;
-                        for (Object item : (List<?>) value) {
-                            if (item instanceof String) {
-                                L.pushString((String) item);
-                                L.rawSet(-2, i++);
-                            }
-                        }
-                    } else {
-                        continue;
-                    }
-                    L.setField(-2, entry.getKey());
-                }
+                setFields(L, event);
                 L.call(1, 0);
             }
         });
+    }
+
+    /** A map's strings, numbers, booleans and lists of strings, set on the table on top of the stack. */
+    private static void setFields(LuaState L, Map<String, Object> fields) {
+        for (Map.Entry<String, Object> entry : fields.entrySet()) {
+            Object value = entry.getValue();
+            if (value instanceof String) {
+                L.pushString((String) value);
+            } else if (value instanceof Boolean) {
+                L.pushBoolean((Boolean) value);
+            } else if (value instanceof Number) {
+                L.pushNumber(((Number) value).doubleValue());
+            } else if (value instanceof List) {
+                L.newTable();
+                int i = 1;
+                for (Object item : (List<?>) value) {
+                    if (item instanceof String) {
+                        L.pushString((String) item);
+                        L.rawSet(-2, i++);
+                    }
+                }
+            } else {
+                continue;
+            }
+            L.setField(-2, entry.getKey());
+        }
     }
 
     private static int push(LuaState L, String value) {

@@ -5,6 +5,22 @@ Every notable change to plugin.togohq, the Togo AI Solar2D plugin. The format is
 [Semantic Versioning](https://semver.org/): each version is a tag of this repository, whose release
 carries the plugin's files for each platform.
 
+## [1.1.0] - 2026-11-26
+
+Introduces experiment management with new API methods and improves Simulator behavior.
+
+### Added
+
+- **`togo.getExperiment()`** and **`togo.cachedExperiment()`** provide experiment management
+  capabilities, integrating with native SDKs.
+
+### Changed
+
+- The Simulator now answers **`getExperiment()`** after the call returns, aligning its behavior with
+  actual devices.
+- The reference documentation now includes **`getExperiment`**, **`cachedExperiment`**, and related
+  options.
+
 ## [1.0.0] - 2026-11-26
 
 The first release of the Solar2D plugin, providing a comprehensive Lua API for integrating with Togo

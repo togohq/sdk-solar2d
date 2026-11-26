@@ -24,6 +24,14 @@ local function show()
 	print( "[sample] session: " .. tostring( togo.getSessionId() ) )
 end
 
+-- The first scene, chosen before anything could arrive: the stored answer, or
+-- the default when there is none. Asking again refreshes it for the next launch.
+local theme = togo.cachedExperiment( "sample_theme" )
+print( "[sample] theme: " .. tostring( theme and theme.variant or "default" ) )
+togo.getExperiment( "sample_theme", function( result )
+	print( "[sample] sample_theme: " .. tostring( result.status ) .. " " .. tostring( result.variant ) )
+end )
+
 togo.track( "sample_started", { level = 1, sound = true } )
 timer.performWithDelay( 1000, show )
 

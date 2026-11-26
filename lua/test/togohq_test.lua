@@ -320,3 +320,89 @@ test("defaultProperties are cleaned like any map", function()
   togo.init{ writeKey = "k", defaultProperties = { ok = 1, no = {} } }
   same(fake.options.defaultProperties, { ok = 1 })
 end)
+
+test("init passes the experiments to preload and the assignment endpoint", function()
+  local togo, fake = h.load(API_PATH)
+  togo.init{ writeKey = "togo_pkt_x", experiments = { "level_select", 7, "" }, assignEndpoint = "https://assign.example.test" }
+  h.same(fake.options.experiments, { "level_select" }, "only names")
+  eq(fake.options.assignEndpoint, "https://assign.example.test")
+  eq(h.linesMatching(fake, "a list of experiment names"), 2, "each entry that is not a name is said")
+end)
+
+test("getExperiment asks the bridge and runs the listener with the answer, once", function()
+  local togo, fake = h.load(API_PATH)
+  togo.init{ writeKey = "togo_pkt_x" }
+  local results = {}
+  togo.getExperiment("level_select", function(result) results[#results + 1] = result end)
+  local call = h.callsNamed(fake, "getExperiment")[1]
+  eq(call.args[1], "level_select")
+  fake.dispatch({ kind = "experiment", id = call.args[2], experiment = "level_select", status = "active", variant = "hard", participating = 1 })
+  fake.dispatch({ kind = "experiment", id = call.args[2], experiment = "level_select", status = "active", variant = "hard", participating = 1 })
+  eq(#results, 1, "once")
+  h.same(results[1], { experiment = "level_select", status = "active", variant = "hard", participating = true })
+end)
+
+test("a non-participant's answer has no variant and participating false", function()
+  local togo, fake = h.load(API_PATH)
+  togo.init{ writeKey = "togo_pkt_x" }
+  local got
+  togo.getExperiment("level_select", function(result) got = result end)
+  local id = h.callsNamed(fake, "getExperiment")[1].args[2]
+  fake.dispatch({ kind = "experiment", id = id, experiment = "level_select", status = "active", participating = false })
+  eq(got.variant, nil)
+  eq(got.participating, false)
+end)
+
+test("each getExperiment has its own id, so two answers reach their own listeners", function()
+  local togo, fake = h.load(API_PATH)
+  togo.init{ writeKey = "togo_pkt_x" }
+  local a, b
+  togo.getExperiment("one", function(result) a = result.variant end)
+  togo.getExperiment("two", function(result) b = result.variant end)
+  local calls = h.callsNamed(fake, "getExperiment")
+  fake.dispatch({ kind = "experiment", id = calls[2].args[2], experiment = "two", status = "active", variant = "y", participating = true })
+  fake.dispatch({ kind = "experiment", id = calls[1].args[2], experiment = "one", status = "active", variant = "x", participating = true })
+  eq(a, "x")
+  eq(b, "y")
+end)
+
+test("getExperiment before init answers unavailable, after the call returns", function()
+  local togo, fake = h.load(API_PATH)
+  local got
+  togo.getExperiment("level_select", function(result) got = result end)
+  eq(got, nil, "never inside the call")
+  h.tick(fake)
+  h.same(got, { experiment = "level_select", status = "unavailable", participating = false })
+  eq(#h.callsNamed(fake, "getExperiment"), 0)
+end)
+
+test("getExperiment with a name that is not text answers not_found, and without a listener asks nothing", function()
+  local togo, fake = h.load(API_PATH)
+  togo.init{ writeKey = "togo_pkt_x" }
+  local got
+  togo.getExperiment(42, function(result) got = result end)
+  togo.getExperiment("level_select")
+  h.tick(fake)
+  eq(got.status, "not_found")
+  eq(#h.callsNamed(fake, "getExperiment"), 0)
+  eq(h.linesMatching(fake, "takes a function to call with the answer"), 1)
+end)
+
+test("a getExperiment listener that raises is logged, never thrown into the bridge", function()
+  local togo, fake = h.load(API_PATH)
+  togo.init{ writeKey = "togo_pkt_x" }
+  togo.getExperiment("level_select", function() error("boom") end)
+  local id = h.callsNamed(fake, "getExperiment")[1].args[2]
+  fake.dispatch({ kind = "experiment", id = id, experiment = "level_select", status = "unavailable", participating = false })
+  eq(h.linesMatching(fake, "getExperiment listener raised an error"), 1)
+end)
+
+test("cachedExperiment returns the stored answer as a table, or nil", function()
+  local togo, fake = h.load(API_PATH)
+  eq(togo.cachedExperiment("level_select"), nil, "before init")
+  togo.init{ writeKey = "togo_pkt_x" }
+  eq(togo.cachedExperiment("level_select"), nil, "nothing stored")
+  fake.cached.level_select = { experiment = "level_select", status = "active", variant = "hard", participating = 1 }
+  h.same(togo.cachedExperiment("level_select"), { experiment = "level_select", status = "active", variant = "hard", participating = true })
+  eq(togo.cachedExperiment(false), nil, "a name that is not text")
+end)

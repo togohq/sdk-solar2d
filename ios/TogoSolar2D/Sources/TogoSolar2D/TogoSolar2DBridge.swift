@@ -11,8 +11,9 @@ import Foundation
 /// lifecycle are the SDK's.
 @objc(TogoSolar2DBridge)
 public final class TogoSolar2DBridge: NSObject {
-  /// Called with `{ kind = "error", ... }` or `{ kind = "flush", id = N }`, always
-  /// on the main thread, where Solar2D runs Lua.
+  /// Called with `{ kind = "error", ... }`, `{ kind = "flush", id = N }` or
+  /// `{ kind = "experiment", id = N, ... }`, always on the main thread, where
+  /// Solar2D runs Lua.
   public typealias Dispatch = @Sendable ([String: Any]) -> Void
 
   @objc public static func setup(options: [String: Any], dispatch: @escaping Dispatch) {
@@ -50,6 +51,15 @@ public final class TogoSolar2DBridge: NSObject {
     Togo.flush { onMain(dispatch, ["kind": "flush", "id": id]) }
   }
 
+  @objc public static func getExperiment(_ name: String, id: Int, dispatch: @escaping Dispatch) {
+    Togo.getExperiment(name) { result in onMain(dispatch, experimentEvent(result, id: id)) }
+  }
+
+  /// The stored answer as the Lua side reads it, or `nil` when there is none.
+  @objc public static func cachedExperiment(_ name: String) -> [String: Any]? {
+    Togo.cachedExperiment(name).map { experiment($0) }
+  }
+
   // MARK: - Conversion, tested on its own
 
   /// `togo.init`'s plain options as a `TogoConfig`, naming the wrapper.
@@ -74,6 +84,12 @@ public final class TogoSolar2DBridge: NSObject {
     }
     config.appVersion = options["appVersion"] as? String
     config.appBuild = options["appBuild"] as? String
+    if let names = options["experiments"] as? [Any] {
+      config.experiments = names.compactMap { $0 as? String }
+    }
+    if let endpoint = options["assignEndpoint"] as? String, let url = URL(string: endpoint) {
+      config.assignEndpoint = url
+    }
     if let name = options["sdkName"] as? String, let version = options["sdkVersion"] as? String {
       config.wrapper = TogoWrapper(name: name, version: version)
     }
@@ -123,6 +139,24 @@ public final class TogoSolar2DBridge: NSObject {
       set: (update["set"] as? [String: Any]).map(properties),
       setOnce: (update["setOnce"] as? [String: Any]).map(properties),
       unset: update["unset"] as? [String])
+  }
+
+  /// An experiment's answer as the Lua side reads it. `participating` is a
+  /// CFBoolean, which the Lua bridge pushes as a boolean; no variant, no key.
+  static func experiment(_ result: TogoExperiment) -> [String: Any] {
+    var event: [String: Any] = [
+      "experiment": result.experiment, "status": result.status.rawValue,
+      "participating": NSNumber(value: result.participating),
+    ]
+    if let variant = result.variant { event["variant"] = variant }
+    return event
+  }
+
+  static func experimentEvent(_ result: TogoExperiment, id: Int) -> [String: Any] {
+    var event = experiment(result)
+    event["kind"] = "experiment"
+    event["id"] = id
+    return event
   }
 
   /// A `TogoError` as the Lua side's onError reads it.

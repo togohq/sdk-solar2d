@@ -127,18 +127,20 @@ static void PushString( lua_State *L, NSString *value )
 	lua_pushstring( L, [value UTF8String] );
 }
 
-// An event from the Swift bridge, as a Lua table, to togohq.lua's dispatch.
-static void Dispatch( NSDictionary *event )
+// The fields of a dictionary from the Swift bridge, set on the table on top of
+// the stack: strings, numbers, booleans (a CFBoolean) and lists of strings.
+static void SetFields( lua_State *L, NSDictionary *event )
 {
-	lua_State *L = sLua;
-	if ( L == NULL || sDispatch == NULL ) { return; }
-	CoronaLuaNewEvent( L, "togohq" );
 	for ( NSString *key in event )
 	{
 		id value = event[key];
 		if ( [value isKindOfClass:[NSString class]] )
 		{
 			PushString( L, value );
+		}
+		else if ( [value isKindOfClass:[NSNumber class]] && CFGetTypeID( (CFTypeRef)value ) == CFBooleanGetTypeID() )
+		{
+			lua_pushboolean( L, [value boolValue] );
 		}
 		else if ( [value isKindOfClass:[NSNumber class]] )
 		{
@@ -159,6 +161,15 @@ static void Dispatch( NSDictionary *event )
 		}
 		lua_setfield( L, -2, [key UTF8String] );
 	}
+}
+
+// An event from the Swift bridge, as a Lua table, to togohq.lua's dispatch.
+static void Dispatch( NSDictionary *event )
+{
+	lua_State *L = sLua;
+	if ( L == NULL || sDispatch == NULL ) { return; }
+	CoronaLuaNewEvent( L, "togohq" );
+	SetFields( L, event );
 	CoronaLuaDispatchEvent( L, sDispatch, 0 );
 }
 
@@ -224,6 +235,22 @@ static int flush( lua_State *L )
 	return 0;
 }
 
+static int getExperiment( lua_State *L )
+{
+	NSInteger experimentId = (NSInteger)lua_tonumber( L, 2 );
+	[TogoSolar2DBridge getExperiment:ToString( L, 1 ) id:experimentId dispatch:^( NSDictionary *event ) { Dispatch( event ); }];
+	return 0;
+}
+
+static int cachedExperiment( lua_State *L )
+{
+	NSDictionary *result = [TogoSolar2DBridge cachedExperiment:ToString( L, 1 )];
+	if ( result == nil ) { lua_pushnil( L ); return 1; }
+	lua_newtable( L );
+	SetFields( L, result );
+	return 1;
+}
+
 CORONA_EXPORT int luaopen_plugin_togohq( lua_State *L )
 {
 	const luaL_Reg kNative[] =
@@ -239,6 +266,8 @@ CORONA_EXPORT int luaopen_plugin_togohq( lua_State *L )
 		{ "getDeviceId", getDeviceId },
 		{ "getSessionId", getSessionId },
 		{ "flush", flush },
+		{ "getExperiment", getExperiment },
+		{ "cachedExperiment", cachedExperiment },
 		{ NULL, NULL }
 	};
 	lua_newtable( L );

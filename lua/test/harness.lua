@@ -31,7 +31,7 @@ end
 -- A fresh module over a recording fake bridge. `lines` catches print().
 function harness.load(api)
   local calls = {}
-  local fake = { calls = calls, consent = "not_required", sessionId = "s-1" }
+  local fake = { calls = calls, consent = "not_required", sessionId = "s-1", cached = {} }
   local function record(name)
     return function(...)
       calls[#calls + 1] = { name = name, args = { ... } }
@@ -65,6 +65,12 @@ function harness.load(api)
     getDeviceId = function() return "d-1" end,
     getSessionId = function() return fake.sessionId end,
     flush = record("flush"),
+    getExperiment = record("getExperiment"),
+    -- What the native SDK has stored, per name: a test sets fake.cached[name].
+    cachedExperiment = function(name)
+      calls[#calls + 1] = { name = "cachedExperiment", args = { name } }
+      return fake.cached[name]
+    end,
   }
   local lines = {}
   -- Solar2D's timer library, faked: what the module defers runs on h.tick(fake),

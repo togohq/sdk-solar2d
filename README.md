@@ -31,20 +31,23 @@ Solar2D Simulator every call does nothing and says so once: events are sent from
 
 ## The API
 
-| Call                                                                     | What it does                                                                     |
-| ------------------------------------------------------------------------ | -------------------------------------------------------------------------------- |
-| `togo.init{ writeKey = … }`                                              | Once, in `main.lua`. Options below.                                              |
-| `togo.track( name, properties )`                                         | An event. Property values are strings, finite numbers or booleans.               |
-| `togo.identify( userId )`                                                | The signed-in player: your opaque account id, never an email address.            |
-| `togo.setPersonProperties{ email =, name =, set =, setOnce =, unset = }` | The person's profile. `email` and `name` take a string, or `false` to remove it. |
-| `togo.reset()`                                                           | At logout: a new anonymous player and session; the device id stays.              |
-| `togo.setConsent( state )` / `togo.getConsent()`                         | `"notRequired"`, `"pending"`, `"granted"` or `"denied"`.                         |
-| `togo.getAnonymousId()`, `togo.getDeviceId()`, `togo.getSessionId()`     | The ids the SDK holds, or `nil`.                                                 |
-| `togo.flush( callback )`                                                 | Send what is queued now; `callback` runs when the upload is done.                |
+| Call                                                                     | What it does                                                                                                                                                                                          |
+| ------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `togo.init{ writeKey = … }`                                              | Once, in `main.lua`. Options below.                                                                                                                                                                   |
+| `togo.track( name, properties )`                                         | An event. Property values are strings, finite numbers or booleans.                                                                                                                                    |
+| `togo.identify( userId )`                                                | The signed-in player: your opaque account id, never an email address.                                                                                                                                 |
+| `togo.setPersonProperties{ email =, name =, set =, setOnce =, unset = }` | The person's profile. `email` and `name` take a string, or `false` to remove it.                                                                                                                      |
+| `togo.reset()`                                                           | At logout: a new anonymous player and session; the device id stays.                                                                                                                                   |
+| `togo.setConsent( state )` / `togo.getConsent()`                         | `"notRequired"`, `"pending"`, `"granted"` or `"denied"`.                                                                                                                                              |
+| `togo.getAnonymousId()`, `togo.getDeviceId()`, `togo.getSessionId()`     | The ids the SDK holds, or `nil`.                                                                                                                                                                      |
+| `togo.flush( callback )`                                                 | Send what is queued now; `callback` runs when the upload is done.                                                                                                                                     |
+| `togo.getExperiment( name, listener )`                                   | Which variant this device gets: `listener` runs with `{ experiment, status, variant, participating }`. A stored answer comes back at once, offline included; a `nil` variant means your default path. |
+| `togo.cachedExperiment( name )`                                          | The stored answer, now, with no network — for choosing the first scene — or `nil`. Records the exposure as `getExperiment` does.                                                                      |
 
 `init` options: `writeKey`, `endpoint`, `sessionTimeoutSeconds` (default 1800; `0` turns sessions
 off), `consent` (default `"notRequired"`), `consentBufferMaxEvents`, `defaultProperties`,
-`appVersion`, `appBuild`, and `onError`, a function called with `{ code, message, eventIds,
+`appVersion`, `appBuild`, `experiments` (names fetched whenever the game comes to the foreground,
+with no exposure recorded), `assignEndpoint`, and `onError`, a function called with `{ code, message, eventIds,
 eventName, property }` for every event, or part of one, that will not be recorded.
 
 ## Building the plugin

@@ -4,6 +4,7 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertTrue;
 
 import java.util.Arrays;
 import java.util.Collections;
@@ -16,6 +17,8 @@ import ai.togohq.TogoConfig;
 import ai.togohq.TogoConsent;
 import ai.togohq.TogoError;
 import ai.togohq.TogoErrorCode;
+import ai.togohq.TogoExperiment;
+import ai.togohq.TogoExperimentStatus;
 
 /** The conversions between what LuaLoader hands over and the Android SDK's types. */
 public class TogoBridgeTest {
@@ -96,5 +99,33 @@ public class TogoBridgeTest {
         update.put("unset", Arrays.asList("old", 3.0));
         assertNotNull(TogoBridge.personUpdate(update));
         assertNotNull(TogoBridge.personUpdate(new HashMap<>()));
+    }
+
+    @Test public void theExperimentsToPreloadAndTheAssignEndpointReachTheConfig() {
+        Map<String, Object> options = new HashMap<>();
+        options.put("experiments", Arrays.asList("level_select", 3.0));
+        options.put("assignEndpoint", "https://assign.example.test");
+        TogoConfig config = TogoBridge.config(options, error -> {});
+        assertEquals(Collections.singletonList("level_select"), config.getExperiments());
+        assertEquals("https://assign.example.test", config.getAssignEndpoint());
+        TogoConfig defaults = TogoBridge.config(new HashMap<>(), error -> {});
+        assertTrue(defaults.getExperiments().isEmpty());
+        assertEquals(TogoConfig.DEFAULT_ASSIGN_ENDPOINT, defaults.getAssignEndpoint());
+    }
+
+    @Test public void anExperimentBecomesWhatTheListenerReads() {
+        Map<String, Object> event = TogoBridge.experimentEvent(
+            new TogoExperiment("level_select", TogoExperimentStatus.ACTIVE, "hard", true), 4);
+        assertEquals("experiment", event.get("kind"));
+        assertEquals(4L, event.get("id"));
+        assertEquals("level_select", event.get("experiment"));
+        assertEquals("active", event.get("status"));
+        assertEquals("hard", event.get("variant"));
+        assertEquals("a Boolean, which LuaLoader pushes as one", Boolean.TRUE, event.get("participating"));
+
+        Map<String, Object> none = TogoBridge.experiment(
+            new TogoExperiment("level_select", TogoExperimentStatus.UNAVAILABLE, null, false));
+        assertFalse("no variant, no key: nil in Lua", none.containsKey("variant"));
+        assertEquals(Boolean.FALSE, none.get("participating"));
     }
 }
