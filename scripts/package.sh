@@ -3,7 +3,7 @@
 # one packer for both a local install (install-local.sh) and a release (the
 # files attached to the public tag), so what is tested here is what ships:
 #   iphone, iphone-sim, android   each built platform directory
-#   mac-sim, win32-sim            the Simulator's plugin_togohq.lua, the Lua stub
+#   mac-sim, win32-sim            the Simulator's plugin_togohq.lua, the Lua bridge
 # Each archive holds the directory's files at its root — no "./" entries and no
 # hidden files — as the Free Plugins Directory's archives do.
 #

@@ -1,5 +1,5 @@
 #!/bin/bash
-# Build every part of plugin.togohq this machine can: the Simulator stub
+# Build every part of plugin.togohq this machine can: the Simulator's file
 # always, iOS with Xcode, Android with the Android SDK — each from Solar2D
 # Native. Then scripts/install-local.sh puts them where Solar2D looks first.
 # Pass --release for what ships: each platform built against the RELEASED SDK

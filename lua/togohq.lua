@@ -7,9 +7,9 @@
 -- native bridge can carry, and run a callback on the Lua thread.
 --
 -- This one file runs in three places. The iOS and Android plugins embed it and
--- call it with their native bridge; the Solar2D Simulator's stub calls it with
--- one that sends nothing. The chunk is called with that bridge and returns the
--- module.
+-- call it with their native bridge; the Solar2D Simulator's file calls it with
+-- a Lua bridge that sends test events only. The chunk is called with that
+-- bridge and returns the module.
 --
 -- Solar2D runs Lua 5.1, so this file is Lua 5.1, and the tests run it there.
 
@@ -19,7 +19,7 @@ local native = ...
 -- sdk-solar2d as a wrapper SDK and takes its platform from the device.
 local SDK_NAME = "sdk-solar2d"
 -- The plugin's own semver, set by the release.
-local SDK_VERSION = "1.1.0"
+local SDK_VERSION = "1.2.0"
 
 local togo = { VERSION = SDK_VERSION }
 
@@ -287,7 +287,7 @@ function togo.track(eventName, properties)
   native.track(eventName, plainProperties(properties, "togo.track() property", eventName) or {})
 end
 
---- The signed-in user: your opaque account id, never an email address.
+--- The signed-in user: your account id — preferably not an email address.
 function togo.identify(userId)
   if not requireInit("identify") then return end
   if type(userId) ~= "string" or not isUtf8(userId) then

@@ -5,6 +5,32 @@ Every notable change to plugin.togohq, the Togo AI Solar2D plugin. The format is
 [Semantic Versioning](https://semver.org/): each version is a tag of this repository, whose release
 carries the plugin's files for each platform.
 
+## [1.2.0] - 2026-12-03
+
+The Solar2D Simulator now sends test events, and several Simulator bridge issues are fixed.
+
+### Added
+
+- The Solar2D Simulator now sends test events through a Lua bridge when using a test key, enabling
+  event verification.
+
+### Changed
+
+- Documentation now reflects that the Simulator sends test events with a test key, updating previous
+  inaccuracies.
+
+### Fixed
+
+- The Simulator bridge's **`flush()`** callback now runs only after all queued events are sent,
+  preventing data loss.
+- The Simulator bridge now uses its own ID generator, avoiding interference with the game's
+  `math.random`.
+- The Simulator bridge's **`identify()`** now correctly assigns a new anonymous ID if the stored
+  user differs.
+- The Simulator bridge's property-name report now includes the event name, aligning with iOS
+  behavior.
+- The Simulator bridge no longer reports errors for reserved property names when consent is denied.
+
 ## [1.1.0] - 2026-11-26
 
 Introduces experiment management with new API methods and improves Simulator behavior.

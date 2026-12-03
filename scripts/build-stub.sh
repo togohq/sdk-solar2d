@@ -1,7 +1,8 @@
 #!/bin/bash
 # The Solar2D Simulator's plugin_togohq.lua: togohq.lua wrapped as `api`, then
-# stub.lua, whose bridge does nothing and says so once. A game's code runs
-# unchanged in the Simulator and on a device. Writes build/plugin/plugin_togohq.lua.
+# simulator-bridge.lua, whose bridge sends test events from Lua under a test key
+# and does nothing under any other. A game's code runs unchanged in the
+# Simulator and on a device. Writes build/plugin/plugin_togohq.lua.
 set -euo pipefail
 HERE=$(cd "$(dirname "$0")/.." && pwd)
 OUT=$HERE/build/plugin
@@ -11,6 +12,6 @@ mkdir -p "$OUT"
   echo "local function api(...)"
   cat "$HERE/lua/togohq.lua"
   echo "end"
-  cat "$HERE/lua/stub.lua"
+  cat "$HERE/lua/simulator-bridge.lua"
 } > "$OUT/plugin_togohq.lua"
 echo "build-stub: wrote $OUT/plugin_togohq.lua"

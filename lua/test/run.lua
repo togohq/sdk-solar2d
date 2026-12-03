@@ -3,10 +3,21 @@
 local here = arg[0]:match("^(.*)/[^/]*$") or "."
 package.path = here .. "/?.lua;" .. package.path
 API_PATH = here .. "/../togohq.lua"
-STUB_PATH = here .. "/../stub.lua"
+BRIDGE_PATH = here .. "/../simulator-bridge.lua"
+-- sdks/scenarios: beside sdks/solar2d here, and at the root of the plugin's own
+-- repository, which ships it as scenarios/.
+for _, path in ipairs({ here .. "/../../../scenarios", here .. "/../../scenarios" }) do
+  local file = io.open(path .. "/expected/bounce.json")
+  if file then
+    file:close()
+    SCENARIOS_PATH = path
+    break
+  end
+end
+assert(SCENARIOS_PATH, "the golden batches are missing: sdks/scenarios is neither beside sdks/solar2d nor at scenarios/")
 
 local harness = require("harness")
-for _, file in ipairs({ "togohq_test.lua", "stub_test.lua" }) do
+for _, file in ipairs({ "togohq_test.lua", "simulator_bridge_test.lua" }) do
   assert(loadfile(here .. "/" .. file))()
 end
 

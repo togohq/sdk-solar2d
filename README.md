@@ -26,8 +26,21 @@ settings = {
 }
 ```
 
-The plugin needs iOS 15 and Android 5.0 (API 21), the minimums of the SDKs underneath. In the
-Solar2D Simulator every call does nothing and says so once: events are sent from a device build.
+The plugin needs iOS 15 and Android 5.0 (API 21), the minimums of the SDKs underneath.
+
+**In the Solar2D Simulator** the plugin sends test events itself, from Lua, so a game's tracking can
+be checked with no device: give `togo.init` a test key (`togo_pkt_…`) and the events reach the test
+inspector, where `verify_tracking` reads them. With any other key every call does nothing and says
+so once, so nothing from a laptop reaches your charts. Experiments answer `unavailable` there. To
+run a game in the Simulator from a terminal on macOS, where every `print()` line goes to stdout:
+
+```bash
+"/Applications/Corona-3731/Corona Simulator.app/Contents/MacOS/Corona Simulator" \
+  -no-console YES -project /path/to/game/main.lua -skin iPhone6
+```
+
+`-skin` names a file in the Simulator's `Skins` folder (`Galaxy-Note20-Ultra` for Android).
+`os.exit()` ends the game but not the Simulator, so stop the process when you are done.
 
 ## The API
 
@@ -35,7 +48,7 @@ Solar2D Simulator every call does nothing and says so once: events are sent from
 | ------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `togo.init{ writeKey = … }`                                              | Once, in `main.lua`. Options below.                                                                                                                                                                   |
 | `togo.track( name, properties )`                                         | An event. Property values are strings, finite numbers or booleans.                                                                                                                                    |
-| `togo.identify( userId )`                                                | The signed-in player: your opaque account id, never an email address.                                                                                                                                 |
+| `togo.identify( userId )`                                                | The signed-in player: your account id — preferably not an email address.                                                                                                                              |
 | `togo.setPersonProperties{ email =, name =, set =, setOnce =, unset = }` | The person's profile. `email` and `name` take a string, or `false` to remove it.                                                                                                                      |
 | `togo.reset()`                                                           | At logout: a new anonymous player and session; the device id stays.                                                                                                                                   |
 | `togo.setConsent( state )` / `togo.getConsent()`                         | `"notRequired"`, `"pending"`, `"granted"` or `"denied"`.                                                                                                                                              |
