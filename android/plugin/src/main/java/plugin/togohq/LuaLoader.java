@@ -73,16 +73,13 @@ public class LuaLoader implements JavaFunction {
                 return 0;
             }},
             new Fn("track") { int call(LuaState L) {
-                TogoBridge.track(string(L, 1), map(L, 2));
-                return 0;
+                return push(L, TogoBridge.track(string(L, 1), map(L, 2)));
             }},
             new Fn("identify") { int call(LuaState L) {
-                TogoBridge.identify(string(L, 1));
-                return 0;
+                return push(L, TogoBridge.identify(string(L, 1)));
             }},
             new Fn("setPersonProperties") { int call(LuaState L) {
-                TogoBridge.setPersonProperties(map(L, 1));
-                return 0;
+                return push(L, TogoBridge.setPersonProperties(map(L, 1)));
             }},
             new Fn("reset") { int call(LuaState L) {
                 TogoBridge.reset();

@@ -20,15 +20,16 @@ public final class TogoSolar2DBridge: NSObject {
     Togo.setup(config(options) { error in onMain(dispatch, errorEvent(error)) })
   }
 
-  @objc public static func track(_ eventName: String, properties: [String: Any]) {
+  /// The three calls that send an event return its id, or `nil` when there is none.
+  @objc public static func track(_ eventName: String, properties: [String: Any]) -> String? {
     Togo.track(eventName, properties: Self.properties(properties))
   }
 
-  @objc public static func identify(_ userId: String) {
+  @objc public static func identify(_ userId: String) -> String? {
     Togo.identify(userId)
   }
 
-  @objc public static func setPersonProperties(_ update: [String: Any]) {
+  @objc public static func setPersonProperties(_ update: [String: Any]) -> String? {
     Togo.setPersonProperties(personUpdate(update))
   }
 

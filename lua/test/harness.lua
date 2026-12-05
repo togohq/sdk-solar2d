@@ -35,6 +35,7 @@ function harness.load(api)
   local function record(name)
     return function(...)
       calls[#calls + 1] = { name = name, args = { ... } }
+      return "id-" .. name
     end
   end
   fake.native = {

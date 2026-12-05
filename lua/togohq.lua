@@ -19,7 +19,7 @@ local native = ...
 -- sdk-solar2d as a wrapper SDK and takes its platform from the device.
 local SDK_NAME = "sdk-solar2d"
 -- The plugin's own semver, set by the release.
-local SDK_VERSION = "1.2.0"
+local SDK_VERSION = "1.3.0"
 
 local togo = { VERSION = SDK_VERSION }
 
@@ -273,7 +273,11 @@ function togo.init(options)
   native.setup(plain, dispatch)
 end
 
---- Send an event: togo.track("level_complete", { level = 3 }).
+--- Send an event: togo.track("level_complete", { level = 3 }). Returns the
+--- event's id, for verify_tracking, or nil for a refused name; so do identify
+--- (nil for the same user again) and setPersonProperties (nil for an empty
+--- update). On a device the id comes back before the event is queued, so with
+--- consent denied or a rejected key it names an event that is never sent.
 function togo.track(eventName, properties)
   if not requireInit("track") then return end
   if type(eventName) ~= "string" then
@@ -284,7 +288,7 @@ function togo.track(eventName, properties)
     log("togo.track() takes an event name that is valid UTF-8 text; nothing was sent.")
     return
   end
-  native.track(eventName, plainProperties(properties, "togo.track() property", eventName) or {})
+  return native.track(eventName, plainProperties(properties, "togo.track() property", eventName) or {})
 end
 
 --- The signed-in user: your account id — preferably not an email address.
@@ -295,7 +299,7 @@ function togo.identify(userId)
     -- The native SDK reports it as user_id_invalid, as it would an empty id.
     userId = ""
   end
-  native.identify(userId)
+  return native.identify(userId)
 end
 
 --- Update the person's profile: { email =, name =, set =, setOnce =, unset = }.
@@ -326,7 +330,7 @@ function togo.setPersonProperties(update)
   elseif update.unset ~= nil then
     log("togo.setPersonProperties() unset is a list of names; it was ignored.")
   end
-  native.setPersonProperties(plain)
+  return native.setPersonProperties(plain)
 end
 
 --- Call at logout: a new anonymous visitor and session; the device id stays.

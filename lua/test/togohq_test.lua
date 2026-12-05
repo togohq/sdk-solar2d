@@ -22,6 +22,15 @@ test("init passes the plain options, its name and version, and the wire consent"
   eq(type(fake.dispatch), "function", "dispatch")
 end)
 
+test("the calls that send an event return the id the native SDK gives", function()
+  local togo = h.load(API)
+  eq(togo.track("a"), nil, "before init")
+  togo.init{ writeKey = "k" }
+  eq(togo.track("a"), "id-track")
+  eq(togo.identify("u"), "id-identify")
+  eq(togo.setPersonProperties{ set = { plan = "pro" } }, "id-setPersonProperties")
+end)
+
 test("consent is spelled the Solar2D way and mapped both ways", function()
   local togo, fake = h.load(API)
   togo.init{ writeKey = "k", consent = "notRequired" }

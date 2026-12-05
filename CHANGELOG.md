@@ -5,6 +5,24 @@ Every notable change to plugin.togohq, the Togo AI Solar2D plugin. The format is
 [Semantic Versioning](https://semver.org/): each version is a tag of this repository, whose release
 carries the plugin's files for each platform.
 
+## [1.3.0] - 2026-12-05
+
+The SDK now returns event IDs consistently, with updated documentation on consent handling.
+
+### Added
+
+- **`track()`**, **`identify()`**, and **`setPersonProperties()`** now return the event's ID on both
+  devices and in the Simulator.
+
+### Changed
+
+- Documentation now clarifies that no event ID is returned while consent is denied, aligning
+  behavior across platforms.
+
+### Fixed
+
+- The **`track()`** comment now correctly states when an ID names an event that is never sent.
+
 ## [1.2.0] - 2026-12-03
 
 The Solar2D Simulator now sends test events, and several Simulator bridge issues are fixed.

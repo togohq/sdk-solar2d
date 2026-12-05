@@ -63,6 +63,9 @@ off), `consent` (default `"notRequired"`), `consentBufferMaxEvents`, `defaultPro
 with no exposure recorded), `assignEndpoint`, and `onError`, a function called with `{ code, message, eventIds,
 eventName, property }` for every event, or part of one, that will not be recorded.
 
+Define `defaultProperties` like any other event property. They are on every `togo.track()` event, so list each one in
+every event's definition.
+
 ## Building the plugin
 
 `scripts/build.sh` builds each platform's files under `build/plugin` (iOS needs Xcode, Android the

@@ -33,16 +33,17 @@ public final class TogoBridge {
         Togo.setup(context, config(options, error -> dispatch.dispatch(errorEvent(error))));
     }
 
-    public static void track(String eventName, Map<String, Object> properties) {
-        Togo.track(eventName, properties(properties));
+    /** The three calls that send an event return its id, or null when there is none. */
+    public static String track(String eventName, Map<String, Object> properties) {
+        return Togo.track(eventName, properties(properties));
     }
 
-    public static void identify(String userId) {
-        Togo.identify(userId);
+    public static String identify(String userId) {
+        return Togo.identify(userId);
     }
 
-    public static void setPersonProperties(Map<String, Object> update) {
-        Togo.setPersonProperties(personUpdate(update));
+    public static String setPersonProperties(Map<String, Object> update) {
+        return Togo.setPersonProperties(personUpdate(update));
     }
 
     public static void reset() {

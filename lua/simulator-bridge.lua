@@ -228,7 +228,28 @@ local function hasControl(s)
   return s:find("%c") ~= nil or s:find("\194[\128-\159]") ~= nil
 end
 
-local EMAIL = "[^%s@<>()%[%]\",;:]+@[^%s@<>()%[%]\",;:]+%.%a%a"
+local EMAIL = "[^%s@<>()%[%]\",;:]+@()[^%s@<>()%[%]\",;:]+%.%a%a+"
+-- What follows an "@" in a file's name: `button@2x.png` is a file, not an address.
+local FILE_NAME = "^[^%s@<>()%[%]\",;:.]+%.(%w+)()"
+local FILE_EXTENSIONS = {}
+for extension in ("png jpg jpeg gif webp svg mp3 mp4 wav ogg ttf otf json xml txt html css js lua pdf"):gmatch("%w+") do
+  FILE_EXTENSIONS[extension] = true
+end
+
+-- The first email address in `s` at or after `from`: where it starts and ends.
+-- Held to fixtures/email-cases.json in the shared scenarios, as every SDK's own check is.
+local function findEmail(s, from)
+  while true do
+    local first, last, domain = s:find(EMAIL, from)
+    if not first then return nil end
+    local extension, after = s:match(FILE_NAME, domain)
+    if not (extension and FILE_EXTENSIONS[extension:lower()]) or s:find("^%-", after) or s:find("^%.%w", after) then
+      return first, last
+    end
+    from = domain
+  end
+end
+
 local function shown(name)
   local cut, n = {}, 0
   for ch in name:gmatch("[%z\1-\127\194-\244][\128-\191]*") do
@@ -236,7 +257,14 @@ local function shown(name)
     if n > SHOWN_LENGTH then break end
     cut[#cut + 1] = ch
   end
-  return (table.concat(cut):gsub(EMAIL, "<email>"))
+  local text, from, out = table.concat(cut), 1, {}
+  while true do
+    local first, last = findEmail(text, from)
+    if not first then break end
+    out[#out + 1] = text:sub(from, first - 1) .. "<email>"
+    from = last + 1
+  end
+  return table.concat(out) .. text:sub(from)
 end
 
 ---------------------------------------------------------------------------
@@ -375,6 +403,7 @@ local function touchSession(at, user)
 end
 
 -- One call's event, stamped with the ids and session now, or held while consent is pending.
+-- Returns its id, or nil when it is not sent.
 local function submit(name, properties, personProperties)
   if disabled or not testKey then return end
   local pending = { name = name, at = nowMs(), eventId = randomId(), userId = userId, properties = properties, personProperties = personProperties }
@@ -385,11 +414,12 @@ local function submit(name, properties, personProperties)
       report("queue_full", '"' .. evicted.name .. '" dropped: over consentBufferMaxEvents awaiting consent',
         { evicted.eventId }, evicted.name)
     end
-    return
+    return pending.eventId
   end
   if not permitted() or not identity() then return end
   local sessionId = touchSession(pending.at, pending.userId)
   enqueue(event(name, pending.at, pending.eventId, pending.userId, sessionId, properties, personProperties))
+  return pending.eventId
 end
 
 -- What pending held, under the ids minted now, in one session.
@@ -519,7 +549,7 @@ local function checkNames(map, person, isList, eventName)
     local name = isList and value or key
     local reserved = name:sub(1, 1) == "$"
     local length = utf16Length(name)
-    if reserved or length == 0 or length > MAX_NAME_LENGTH or hasControl(name) or name:find(EMAIL) then
+    if reserved or length == 0 or length > MAX_NAME_LENGTH or hasControl(name) or findEmail(name, 1) then
       local code = reserved and (person and "person_property_reserved" or "property_reserved")
         or (person and "person_property_name_invalid" or "property_name_invalid")
       -- Never while consent is denied: that event is not sent, and is not one the
@@ -606,7 +636,7 @@ local native = {
     local merged = {}
     for key, value in pairs(options.defaultProperties or {}) do merged[key] = value end
     for key, value in pairs(properties or {}) do merged[key] = value end
-    submit(name, checkNames(merged, false, false, name))
+    return submit(name, checkNames(merged, false, false, name))
   end,
 
   identify = function(id)
@@ -626,7 +656,7 @@ local native = {
     end
     userId = id
     if ids then save() end
-    submit("$identify", {})
+    return submit("$identify", {})
   end,
 
   setPersonProperties = function(update)
@@ -643,7 +673,7 @@ local native = {
     if ops.set and next(ops.set) == nil then ops.set = nil end
     if ops.setOnce and next(ops.setOnce) == nil then ops.setOnce = nil end
     if ops.unset and #ops.unset == 0 then ops.unset = nil end
-    submit("$set_person_properties", {}, ops)
+    return submit("$set_person_properties", {}, ops)
   end,
 
   reset = function()

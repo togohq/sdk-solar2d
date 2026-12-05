@@ -187,22 +187,25 @@ static int setup( lua_State *L )
 	return 0;
 }
 
+static int PushStringOrNil( lua_State *L, NSString *value )
+{
+	if ( value ) { PushString( L, value ); } else { lua_pushnil( L ); }
+	return 1;
+}
+
 static int track( lua_State *L )
 {
-	[TogoSolar2DBridge track:ToString( L, 1 ) properties:ToDictionary( L, 2 )];
-	return 0;
+	return PushStringOrNil( L, [TogoSolar2DBridge track:ToString( L, 1 ) properties:ToDictionary( L, 2 )] );
 }
 
 static int identify( lua_State *L )
 {
-	[TogoSolar2DBridge identify:ToString( L, 1 )];
-	return 0;
+	return PushStringOrNil( L, [TogoSolar2DBridge identify:ToString( L, 1 )] );
 }
 
 static int setPersonProperties( lua_State *L )
 {
-	[TogoSolar2DBridge setPersonProperties:ToDictionary( L, 1 )];
-	return 0;
+	return PushStringOrNil( L, [TogoSolar2DBridge setPersonProperties:ToDictionary( L, 1 )] );
 }
 
 static int reset( lua_State *L )
@@ -215,12 +218,6 @@ static int setConsent( lua_State *L )
 {
 	[TogoSolar2DBridge setConsent:ToString( L, 1 )];
 	return 0;
-}
-
-static int PushStringOrNil( lua_State *L, NSString *value )
-{
-	if ( value ) { PushString( L, value ); } else { lua_pushnil( L ); }
-	return 1;
 }
 
 static int getConsent( lua_State *L ) { return PushStringOrNil( L, [TogoSolar2DBridge consent] ); }

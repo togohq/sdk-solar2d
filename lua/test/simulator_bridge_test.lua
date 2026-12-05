@@ -140,6 +140,21 @@ test("bridge: a live key sends nothing and says once to use a test key; a test k
   eq(#live.requests, 1, "a test key sends")
 end)
 
+test("bridge: a call that sends an event returns the id it is sent under; one that sends nothing returns nil", function()
+  local sim = launch()
+  sim.init()
+  local returned = {
+    sim.togo.track("level_complete"), sim.togo.identify("u1"), sim.togo.setPersonProperties{ set = { plan = "pro" } },
+  }
+  eq(sim.togo.track(""), nil)
+  eq(sim.togo.identify("u1"), nil, "the same user again sends nothing")
+  eq(sim.togo.setPersonProperties{}, nil)
+  sim.togo.flush()
+  local events = sim.requests[1].body.events
+  eq(#events, 4)
+  for i = 1, 3 do eq(events[i + 1].eventId, returned[i], "event " .. i) end
+end)
+
 test("bridge: track then flush posts one batch to /v1/events with the write key; the callback runs after the answer", function()
   local sim = launch()
   sim.ms = epochMs("2026-12-03T10:00:00.000Z")
@@ -278,13 +293,18 @@ test("bridge: pending holds events, granted sends them in one session, denied dr
 
   local denied = launch()
   denied.init{ consent = "pending" }
-  denied.togo.track("a")
+  local held = denied.togo.track("a")
+  eq(type(held), "string", "a pending event returns the id it is held under")
   denied.togo.setConsent("denied")
-  denied.togo.track("b")
+  -- No id while denied, as on a device: the native SDKs follow the same rule.
+  eq(denied.togo.track("b"), nil, "track returns no id while denied")
+  eq(denied.togo.identify("user_1"), nil, "identify returns no id while denied")
+  eq(denied.togo.setPersonProperties{ set = { plan = "pro" } }, nil, "setPersonProperties returns no id while denied")
   denied.togo.setConsent("granted")
-  denied.togo.track("c")
+  local sent = denied.togo.track("c")
   denied.togo.flush()
   same(names(denied.requests[1].body), { "$session_started", "c" })
+  eq(denied.requests[1].body.events[2].eventId, sent, "sent under the id its call returned")
 end)
 
 test("bridge: a rejected[] entry reaches onError with its code, after the call returned", function()
@@ -485,3 +505,29 @@ test("bridge: a name check reports nothing while consent is denied, and still re
   eq(sim.errors[1].code, "property_reserved")
 end)
 
+
+test("bridge: the email check answers the shared cases", function()
+  local cases = json.decode(read(SCENARIOS_PATH .. "/fixtures/email-cases.json"))
+  for key, reported in pairs({ emails = 1, notEmails = 0 }) do
+    assert(#cases[key] > 0, key)
+    for _, text in ipairs(cases[key]) do
+      local sim = launch()
+      sim.init()
+      sim.togo.track("a", { [text] = 1 })
+      sim.tick()
+      eq(#sim.errors, reported, text)
+      if reported == 1 then
+        eq(sim.errors[1].code, "property_name_invalid", text)
+        assert(sim.errors[1].property:find("<email>", 1, true), text)
+      end
+    end
+  end
+end)
+
+test("bridge: a reported name holds none of the address", function()
+  local sim = launch()
+  sim.init()
+  sim.togo.track("a", { ["logo@2x.png for ada@customer.com now"] = 1 })
+  sim.tick()
+  eq(sim.errors[1].property, "logo@2x.png for <email> now")
+end)
